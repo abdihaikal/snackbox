@@ -1,0 +1,49 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GOTOOLCHAIN: local
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: "1.27.3"
+          cache: true
+          cache-dependency-path: go.sum
+      - name: Verify toolchain
+        run: |
+          go version
+          test "$(go env GOVERSION)" = go1.27.3
+          test -f go.sum
+          git ls-files --error-unmatch go.sum
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
+      - name: Format, vet, test, race, build, smoke
+        run: make check
+      - name: Vulnerability scan
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          "$(go env GOPATH)/bin/govulncheck" ./...
+      - name: Container build
+        run: docker build -t snackbox:ci .
+      - name: Container smoke
+        run: |
+          docker run -d --name snackbox-ci -p 127.0.0.1:18081:8080 -e TICK_INTERVAL=100ms snackbox:ci
+          trap 'docker logs snackbox-ci; docker rm -f snackbox-ci' EXIT
+          CHECK_TIMEOUT_SECONDS=180 bash scripts/check-public.sh http://127.0.0.1:18081
+          docker restart snackbox-ci
+          CHECK_TIMEOUT_SECONDS=30 bash scripts/check-public.sh http://127.0.0.1:18081

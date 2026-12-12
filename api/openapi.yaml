@@ -1,0 +1,482 @@
+openapi: 3.1.2
+info:
+  title: SnackBox Demo API
+  version: 0.3.0
+  description: Synthetic single-instance demo. Device routes are exposed only on a
+    separately allocated loopback listener; public hosting exposes only read-only
+    status and health.
+paths:
+  /api/status:
+    get:
+      summary: Read-only sampled fleet state
+      responses:
+        '200':
+          description: State from most recent completed tick
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+      operationId: getStatus
+  /healthz:
+    get:
+      responses:
+        '200':
+          description: Process alive
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    const: ok
+      operationId: getLiveness
+  /readyz:
+    get:
+      responses:
+        '200':
+          description: Demo ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    const: ready
+        '503':
+          description: Storage or simulation unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      operationId: getReadiness
+  /v1/machines/{machine}/config:
+    parameters:
+    - name: machine
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Private - fetch current snapshot
+      security:
+      - deviceToken: []
+      responses:
+        '200':
+          description: Desired config
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+        '401':
+          description: Invalid machine identity
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+              description: Bearer authentication challenge
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Storage unavailable; admission overload may include Retry-After.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              schema:
+                type: string
+              description: Delay in seconds when admission limit is reached.
+      operationId: getConfig
+    servers:
+    - url: http://127.0.0.1:{port}
+      description: Private process-local listener; example port only. The application
+        allocates the actual port dynamically.
+      variables:
+        port:
+          default: '18001'
+  /v1/machines/{machine}/sales:
+    parameters:
+    - name: machine
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Private - bounded batch with per-event atomicity
+      security:
+      - deviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - events
+              properties:
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 32
+                  items:
+                    $ref: '#/components/schemas/Event'
+              additionalProperties: false
+      responses:
+        '200':
+          description: Per-event terminal results; applied means durable commit
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - results
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - event_id
+                      - status
+                      properties:
+                        event_id:
+                          type: string
+                        status:
+                          type: string
+                          enum:
+                          - applied
+                          - duplicate
+                          - rejected
+                          - conflict
+                        reason:
+                          type: string
+        '400':
+          description: Invalid envelope
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Invalid machine identity
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+              description: Bearer authentication challenge
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Body exceeds 128 KiB
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '415':
+          description: Expected JSON
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Unknown or partial outcome; retry same event IDs; admission
+            overload may include Retry-After.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          headers:
+            Retry-After:
+              schema:
+                type: string
+              description: Delay in seconds when admission limit is reached.
+      operationId: uploadSales
+    servers:
+    - url: http://127.0.0.1:{port}
+      description: Private process-local listener; example port only. The application
+        allocates the actual port dynamically.
+      variables:
+        port:
+          default: '18001'
+components:
+  securitySchemes:
+    deviceToken:
+      type: http
+      scheme: bearer
+  schemas:
+    Config:
+      type: object
+      required:
+      - version
+      - product_id
+      - currency
+      - base_minor
+      - promo_minor
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        product_id: &id001
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,96}$
+        currency: &id004
+          type: string
+          pattern: '^[A-Z]{3}$'
+          not:
+            const: XXX
+          description: Canonical ISO 4217 currency code recognised by
+            the application's currency registry. XXX is not accepted.
+        base_minor: &id002
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+        promotion_id: *id001
+        promo_minor: *id002
+        start_at: &id003
+          type: string
+          format: date-time
+        end_at: *id003
+      description: Immutable one-SKU snapshot. Without promotion_id, promo_minor is
+        zero and start/end are omitted. With promotion_id, start_at and end_at are
+        required; use [start_at,end_at) and promo price <= base price.
+      dependentRequired:
+        promotion_id:
+        - start_at
+        - end_at
+        start_at:
+        - promotion_id
+        - end_at
+        end_at:
+        - promotion_id
+        - start_at
+      additionalProperties: false
+      allOf:
+      - if:
+          required:
+          - promotion_id
+        then:
+          required:
+          - start_at
+          - end_at
+        else:
+          properties:
+            promo_minor:
+              const: 0
+          not:
+            anyOf:
+            - required:
+              - start_at
+            - required:
+              - end_at
+    Event:
+      type: object
+      required:
+      - event_id
+      - machine_id
+      - sequence
+      - sold_tick
+      - sold_at
+      - config_version
+      - currency
+      - items
+      properties:
+        event_id:
+          type: string
+        machine_id:
+          type: string
+        sequence:
+          type: integer
+          minimum: 1
+        sold_tick:
+          type: integer
+          minimum: 1
+        sold_at:
+          type: string
+          format: date-time
+        config_version:
+          type: integer
+          minimum: 1
+        currency: *id004
+        items:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: object
+            required:
+            - product_id
+            - qty
+            - unit_price_minor
+            properties:
+              product_id: *id001
+              qty:
+                type: integer
+                minimum: 1
+                maximum: 10000
+              unit_price_minor: *id002
+              promotion_id: *id001
+            additionalProperties: false
+      additionalProperties: false
+    Problem:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - detail
+      properties:
+        type:
+          type: string
+          const: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+    MachineView:
+      type: object
+      required:
+      - id
+      - online
+      - applied_version
+      - current_price_minor
+      - local_stock
+      - cloud_stock
+      - pending
+      - quarantined
+      - recorded
+      - applied
+      - last_seen_tick
+      - duplicate_acks
+      - lost_acks
+      - offline_sales
+      - promo_sales
+      properties:
+        id:
+          type: string
+        online:
+          type: boolean
+        applied_version:
+          type: integer
+        current_price_minor:
+          type: integer
+        local_stock:
+          type: integer
+        cloud_stock:
+          type: integer
+        pending:
+          type: integer
+        quarantined:
+          type: integer
+        recorded:
+          type: integer
+        applied:
+          type: integer
+        last_seen_tick:
+          type: integer
+        duplicate_acks:
+          type: integer
+        lost_acks:
+          type: integer
+        offline_sales:
+          type: integer
+        promo_sales:
+          type: integer
+        current_promotion_id: *id001
+    Status:
+      type: object
+      required:
+      - tick
+      - max_ticks
+      - online
+      - recorded
+      - applied
+      - units
+      - revenue_minor
+      - pending
+      - quarantined
+      - duplicate_acks
+      - lost_acks
+      - offline_sales
+      - promo_sales
+      - stock_invariant
+      - ledger_invariant
+      - converged
+      - simulated_time
+      - desired_config
+      - state
+      - machines
+      - fleet_size
+      - tick_duration
+      properties:
+        tick:
+          type: integer
+        max_ticks:
+          type: integer
+        online:
+          type: integer
+        recorded:
+          type: integer
+        applied:
+          type: integer
+        units:
+          type: integer
+        revenue_minor:
+          type: integer
+        pending:
+          type: integer
+        quarantined:
+          type: integer
+        duplicate_acks:
+          type: integer
+        lost_acks:
+          type: integer
+        offline_sales:
+          type: integer
+        promo_sales:
+          type: integer
+        stock_invariant:
+          type: boolean
+        ledger_invariant:
+          type: boolean
+        converged:
+          type: boolean
+        simulated_time:
+          type: string
+          format: date-time
+        desired_config:
+          $ref: '#/components/schemas/Config'
+        state:
+          type: string
+          enum:
+          - running
+          - finished
+          - halted
+        machines:
+          type: array
+          minItems: 10
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MachineView'
+        fleet_size:
+          type: integer
+          minimum: 10
+          maximum: 50
+        tick_duration:
+          type: string
+          description: Go duration string for one logical tick.
+servers:
+- url: http://localhost:8080
+  description: Default local public endpoint; substitute actual public HTTPS URL when
+    deployed.

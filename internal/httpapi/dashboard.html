@@ -1,0 +1,43 @@
+<!-- internal/httpapi/dashboard.html -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="refresh" content="3">
+    <title>SnackBox · Sync demonstration</title>
+    <style>body{font:15px system-ui,sans-serif;margin:32px auto;padding:0 18px;max-width:1200px;color:#172a38;background:#f8fafc}h1{font-size:28px;margin-bottom:4px}h2{font-size:19px}p{line-height:1.55}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.metric{background:white;border:1px solid #d6e0e6;border-radius:8px;padding:14px}.metric strong{display:block;font-size:25px}.table{overflow:auto}table{border-collapse:collapse;width:100%;background:white;font-size:13px}td,th{padding:9px;text-align:left;border-bottom:1px solid #e0e6eb;white-space:nowrap}th{background:#e8eef2}.off{color:#a34b0b}.on{color:#106d60}small{color:#52616b}a{color:#165b84}</style>
+  </head>
+  <body>
+    <h1>SnackBox / Promo &amp; Sales Sync</h1>
+    <p>Read-only demonstration · {{.FleetSize}} simulated machines · 1 tick = {{.TickDuration}} of simulated time · {{.State}} ({{.Tick}} / {{.MaxTicks}})<br>Simulated UTC: {{.SimulatedTime}} · Current desired config v{{.Desired.Version}} · {{if .Desired.PromotionID}}Promo {{.Desired.PromotionID}} [{{.Desired.Start}}, {{.Desired.End}}){{else}}No scheduled promotion{{end}} · {{.Desired.Product}} · {{.Desired.Currency}} minor units</p>
+    <div class="grid">
+      <div class="metric">
+        <small>Online</small>
+        <strong>{{.Online}} / {{.FleetSize}}</strong>
+      </div>
+      <div class="metric">
+        <small>Recorded vends</small>
+        <strong>{{.Recorded}}</strong>
+      </div>
+      <div class="metric">
+        <small>Unique applied</small>
+        <strong>{{.Applied}}</strong>
+      </div>
+      <div class="metric"><small>Pending ACKs</small><strong>{{.Pending}}</strong></div>
+      <div class="metric"><small>Offline vends</small><strong>{{.OfflineSales}}</strong></div>
+      <div class="metric"><small>Promo vends</small><strong>{{.PromoSales}}</strong></div>
+      <div class="metric"><small>Lost ACKs / duplicates</small><strong>{{.LostACKs}} / {{.DuplicateACKs}}</strong></div>
+      <div class="metric"><small>Revenue (minor)</small><strong>{{.Revenue}}</strong></div>
+    </div>
+    <h2>Integrity evidence</h2>
+    <p>Stock arithmetic: <b>{{.StockInvariant}}</b> · Ledger totals: <b>{{.LedgerInvariant}}</b> · Fleet converged: <b>{{.Converged}}</b> · Quarantined: <b>{{.Quarantined}}</b>. Pending may include a sale already committed when its ACK was lost.</p><p>Configured connectivity overrides and seeded random outages demonstrate missed updates, cached promotion expiry and replay after a deliberately lost acknowledgement. The final ticks drain outstanding events. Cloud stock is a last-known projection, not a live count.</p><h2>Machine state</h2><div class="table"><table><thead><tr><th>Machine</th><th>Link</th><th>Config</th><th>Price / promo</th><th>Local / cloud stock</th><th>Pending</th><th>Recorded / applied</th><th>Last seen tick</th><th>Duplicate ACKs</th></tr></thead><tbody>{{range .Machines}}<tr><td>{{.ID}}</td><td>{{if .Online}}<span class="on">Online</span>{{else}}<span class="off">Offline</span>{{end}}</td><td>v{{.Version}}</td><td>{{.Price}}{{if .PromotionID}} / {{.PromotionID}}{{end}}</td><td>{{.LocalStock}} / {{.CloudStock}}</td><td>{{.Pending}}</td><td>{{.Recorded}} / {{.Applied}}</td><td>{{.LastSeen}}</td><td>{{.DuplicateACKs}}</td></tr>{{end}}</tbody></table>
+      </div>
+      <p>
+        <a href="/api/status">JSON status</a> · <a href="/healthz">Liveness</a> · <a href="/readyz">Readiness</a>
+      </p>
+      <p>
+        <small>Synthetic data only. Single-instance atomic file snapshots; no production payment, OTA, PostgreSQL or hardware. Free hosting may reset all files on sleep or redeploy. This finite scenario stops at tick {{.MaxTicks}} and retains its evidence while the instance lives.</small>
+      </p>
+  </body>
+</html>

@@ -1,0 +1,96 @@
+{
+  "fleet_size": 20,
+  "initial_stock": 100,
+  "product_id": "DRINK-330",
+  "currency": "SGD",
+  "base_price_minor": 150,
+  "max_ticks": 90,
+  "sales_until_tick": 80,
+  "drain_from_tick": 82,
+  "tick_duration": "1m",
+  "seed": 2026,
+  "offline_percent": 15,
+  "sale_chance_numerator": 2,
+  "sale_chance_denominator": 3,
+  "max_batch_size": 32,
+  "guaranteed_sale_machines": [
+    1,
+    2,
+    3
+  ],
+  "lost_ack_machine": 2,
+  "connectivity": [
+    {
+      "machine": 1,
+      "start_tick": 2,
+      "end_tick": 8,
+      "online": false
+    },
+    {
+      "machine": 1,
+      "start_tick": 8,
+      "end_tick": 9,
+      "online": true
+    },
+    {
+      "machine": 2,
+      "start_tick": 1,
+      "end_tick": 4,
+      "online": true
+    },
+    {
+      "machine": 3,
+      "start_tick": 2,
+      "end_tick": 5,
+      "online": true
+    },
+    {
+      "machine": 3,
+      "start_tick": 5,
+      "end_tick": 12,
+      "online": false
+    }
+  ],
+  "publications": [
+    {
+      "publish_tick": 2,
+      "base_price_minor": 150,
+      "promotion_id": "PROMO-1",
+      "promo_price_minor": 120,
+      "start_tick": 4,
+      "end_tick": 10
+    },
+    {
+      "publish_tick": 18,
+      "base_price_minor": 150,
+      "promotion_id": "PROMO-2",
+      "promo_price_minor": 120,
+      "start_tick": 20,
+      "end_tick": 26
+    },
+    {
+      "publish_tick": 34,
+      "base_price_minor": 150,
+      "promotion_id": "PROMO-3",
+      "promo_price_minor": 120,
+      "start_tick": 36,
+      "end_tick": 42
+    },
+    {
+      "publish_tick": 50,
+      "base_price_minor": 150,
+      "promotion_id": "PROMO-4",
+      "promo_price_minor": 120,
+      "start_tick": 52,
+      "end_tick": 58
+    },
+    {
+      "publish_tick": 66,
+      "base_price_minor": 150,
+      "promotion_id": "PROMO-5",
+      "promo_price_minor": 120,
+      "start_tick": 68,
+      "end_tick": 74
+    }
+  ]
+}

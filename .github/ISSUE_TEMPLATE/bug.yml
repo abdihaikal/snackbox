@@ -1,0 +1,16 @@
+name: Bug report
+description: Report a reproducible demo defect
+title: "[Bug] "
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and expected versus actual outcome
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Revision, toolchain, evidence (redact sensitive data)
+    validations:
+      required: true

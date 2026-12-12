@@ -1,0 +1,72 @@
+{
+  "fleet_size": 10,
+  "initial_stock": 70,
+  "product_id": "TEA-500",
+  "currency": "JPY",
+  "base_price_minor": 275,
+  "max_ticks": 45,
+  "sales_until_tick": 35,
+  "drain_from_tick": 37,
+  "tick_duration": "30s",
+  "seed": 42,
+  "offline_percent": 15,
+  "sale_chance_numerator": 2,
+  "sale_chance_denominator": 3,
+  "max_batch_size": 12,
+  "guaranteed_sale_machines": [
+    1,
+    2,
+    3
+  ],
+  "lost_ack_machine": 2,
+  "connectivity": [
+    {
+      "machine": 1,
+      "start_tick": 2,
+      "end_tick": 8,
+      "online": false
+    },
+    {
+      "machine": 1,
+      "start_tick": 8,
+      "end_tick": 9,
+      "online": true
+    },
+    {
+      "machine": 2,
+      "start_tick": 1,
+      "end_tick": 4,
+      "online": true
+    },
+    {
+      "machine": 3,
+      "start_tick": 2,
+      "end_tick": 5,
+      "online": true
+    },
+    {
+      "machine": 3,
+      "start_tick": 5,
+      "end_tick": 12,
+      "online": false
+    }
+  ],
+  "publications": [
+    {
+      "publish_tick": 2,
+      "base_price_minor": 275,
+      "promotion_id": "TEA-PROMO",
+      "promo_price_minor": 275,
+      "start_tick": 4,
+      "end_tick": 10
+    },
+    {
+      "publish_tick": 18,
+      "base_price_minor": 310,
+      "promotion_id": "TEA-NEXT",
+      "promo_price_minor": 240,
+      "start_tick": 20,
+      "end_tick": 26
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+services:
+  snackbox:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+
+    environment:
+      PORT: "8080"
+      DATA_DIR: /data
+      TICK_INTERVAL: "${TICK_INTERVAL:-2s}"
+      SCENARIO_FILE: /configs/scenario.json
+
+    volumes:
+      - snackbox-data:/data
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
+    read_only: true
+
+    stop_grace_period: 10s
+
+volumes:
+  snackbox-data:

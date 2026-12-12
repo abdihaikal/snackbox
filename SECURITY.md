@@ -1,0 +1,7 @@
+# Security policy
+
+Synthetic assessment demo; no payment/customer data. Report vulnerabilities privately via repository Security Advisories if enabled or owner's private contact. Do not publish credentials. Use supported Go and patched dependencies. Public state read-only; private per-device random tokens use loopback; TLS terminates at public host. Restricted local file permissions and a single-writer lock. No production PKI, operator RBAC, external device auth, distributed rate limiting, encryption at rest or tenancy. Never expose private listener. Real service needs threat modelling, secrets lifecycle, least privilege, security testing and recovery. On suspected credential exposure rotate/revoke first, investigate history/copies, repair and verify. No compliance claim.
+
+Handled API errors use RFC 9457; private requests have byte/batch and concurrency caps, and device responses are bounded and reject unexpected JSON fields or trailing documents. These controls do not substitute for full security testing or a production gateway. The supported deployment toolchain and scanner are pinned for review; run them and resolve relevant findings before release.
+
+Do not commit `.env`, tokens, local data directories or private assessment evidence. `.env.example` contains non-secret defaults only. A scenario file is synthetic data, not a trusted external control plane. Public hosting uses one replica and ephemeral storage; check target Go security patches and dependency/tool/container scans before release.
