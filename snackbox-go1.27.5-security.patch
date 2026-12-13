@@ -1,0 +1,56 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 2316b78..fb7359a 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -21,13 +21,13 @@ jobs:
+           persist-credentials: false
+       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+         with:
+-          go-version: "1.27.3"
++          go-version: "1.27.5"
+           cache: true
+           cache-dependency-path: go.sum
+       - name: Verify toolchain
+         run: |
+           go version
+-          test "$(go env GOVERSION)" = go1.27.3
++          test "$(go env GOVERSION)" = go1.27.5
+           test -f go.sum
+           git ls-files --error-unmatch go.sum
+           go mod tidy
+diff --git a/Dockerfile b/Dockerfile
+index 4f536fb..9d2dde8 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -1,5 +1,5 @@
+ # Build stage
+-FROM golang:1.27.3-trixie AS build
++FROM golang:1.27.5-trixie AS build
+ 
+ ENV GOTOOLCHAIN=local
+ 
+diff --git a/README.md b/README.md
+index 6a32d2f..18f7a04 100644
+--- a/README.md
++++ b/README.md
+@@ -24,7 +24,7 @@ go mod verify
+ make run
+ ```
+ 
+-Go 1.27.3 is the requested minimum/CI/Docker target. Review current patch security before publication. Native run requires `PORT`, `DATA_DIR`, `TICK_INTERVAL`, and `SCENARIO_FILE`; process environment wins over optional local `.env`. The Docker image supplies defaults and uses a non-root scratch runtime. For an alternate native run use a different port/data directory (or stop the previous native process):
++Go 1.27.5 is the requested minimum/CI/Docker target. Review current patch security before publication. Native run requires `PORT`, `DATA_DIR`, `TICK_INTERVAL`, and `SCENARIO_FILE`; process environment wins over optional local `.env`. The Docker image supplies defaults and uses a non-root scratch runtime. For an alternate native run use a different port/data directory (or stop the previous native process):
+ 
+ ```sh
+ PORT=8081 DATA_DIR=./data-alternate TICK_INTERVAL=2s SCENARIO_FILE=./configs/scenario-alternate.json make run
+diff --git a/go.mod b/go.mod
+index 65dbe6f..0a9491b 100644
+--- a/go.mod
++++ b/go.mod
+@@ -1,6 +1,6 @@
+ module github.com/abdihaikal/snackbox
+ 
+-go 1.27.3
++go 1.27.5
+ 
+ require (
+ 	github.com/gofrs/flock v0.13.2

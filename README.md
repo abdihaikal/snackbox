@@ -24,7 +24,7 @@ go mod verify
 make run
 ```
 
-Go 1.27.3 is the requested minimum/CI/Docker target. Review current patch security before publication. Native run requires `PORT`, `DATA_DIR`, `TICK_INTERVAL`, and `SCENARIO_FILE`; process environment wins over optional local `.env`. The Docker image supplies defaults and uses a non-root scratch runtime. For an alternate native run use a different port/data directory (or stop the previous native process):
+Go 1.27.5 is the requested minimum/CI/Docker target. Review current patch security before publication. Native run requires `PORT`, `DATA_DIR`, `TICK_INTERVAL`, and `SCENARIO_FILE`; process environment wins over optional local `.env`. The Docker image supplies defaults and uses a non-root scratch runtime. For an alternate native run use a different port/data directory (or stop the previous native process):
 
 ```sh
 PORT=8081 DATA_DIR=./data-alternate TICK_INTERVAL=2s SCENARIO_FILE=./configs/scenario-alternate.json make run

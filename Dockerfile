@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.27.3-trixie AS build
+FROM golang:1.27.5-trixie AS build
 
 ENV GOTOOLCHAIN=local
 
